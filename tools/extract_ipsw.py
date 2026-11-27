@@ -81,18 +81,23 @@ def copy_wifi(ipsw, dest, work):
 
 def decrypt_iboot(ipsw, gaster, patcher, out=OUT):
     """解密 iBSS/iBEC 并给 iBSS 打补丁。设备需处于 DFU（密钥由设备 AES 引擎解开）。"""
-    dest = out / 'extracted/n56ap_ios12'
+    with zipfile.ZipFile(ipsw) as zf:
+        tag = 'n61' if 'Firmware/dfu/iBSS.n61.RELEASE.im4p' in zf.namelist() else 'n56'
+    dest = out / f'extracted/{tag}ap_ios12'
     dest.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        ibss = extract_member(ipsw, 'Firmware/dfu/iBSS.n56.RELEASE.im4p', work)
-        ibec = extract_member(ipsw, 'Firmware/dfu/iBEC.n56.RELEASE.im4p', work)
+        ibss = extract_member(ipsw, f'Firmware/dfu/iBSS.{tag}.RELEASE.im4p', work)
+        ibec = extract_member(ipsw, f'Firmware/dfu/iBEC.{tag}.RELEASE.im4p', work)
         run(gaster, 'pwn')
         run(gaster, 'decrypt', ibss, work / 'iBSS.dec')
-        run(gaster, 'decrypt', ibec, dest / 'iBEC.n56.dec')
-        subprocess.run([str(patcher), str(work / 'iBSS.dec'), str(dest / 'iBSS.n56.patched')], check=False)
-        if not (dest / 'iBSS.n56.patched').exists():
+        run(gaster, 'decrypt', ibec, dest / f'iBEC.{tag}.dec')
+        subprocess.run([str(patcher), str(work / 'iBSS.dec'), str(dest / f'iBSS.{tag}.patched')], check=False)
+        if not (dest / f'iBSS.{tag}.patched').exists():
             raise SystemExit('iBoot64Patcher 未生成 iBSS')
+
+
+
 
 
 def generate(n56, n66, j96, out=OUT):

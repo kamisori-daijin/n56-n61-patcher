@@ -1,4 +1,4 @@
-"""Extract J96/N66 firmware and native N56 hardware inputs."""
+"""Extract J96/N66(or N71) firmware and native N56(or N61) hardware inputs."""
 from contextlib import contextmanager
 from pathlib import Path
 import plistlib
@@ -20,12 +20,14 @@ def copy_member(archive, name, output):
         shutil.copyfileobj(source, dest, 8 * 1024 * 1024)
 
 
-def extract(archive, board, build, directory):
+def extract(archive, boards, build, directory):
+    if isinstance(boards, str):
+        boards = (boards,)
     manifest = plistlib.loads(archive.read("BuildManifest.plist"))
     if manifest["ProductBuildVersion"] != build:
-        raise ValueError(f"{board} needs {build}")
+        raise ValueError(f"{boards} needs {build}")
     identity = next(i for i in manifest["BuildIdentities"]
-                    if i["Info"]["DeviceClass"].lower() == board)
+                    if i["Info"]["DeviceClass"].lower() in boards)
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "BuildManifest.plist").write_bytes(plistlib.dumps(manifest))
     entries = {key: identity["Manifest"][key]["Info"]["Path"]
@@ -56,13 +58,16 @@ def mounted(image, directory):
 
 def prepare(source, archives, build):
     source.mkdir(parents=True, exist_ok=True)
-    for name, board, version in (("j96", "j96ap", build), ("n66", "n66ap", build)):
-        print(f"提取 {board} {version}", flush=True)
+    for name, boards, version in (
+        ("j96", ("j96ap",), build),
+        ("n66", ("n66ap", "n71ap", "n71map"), build),
+    ):
+        print(f"提取 {name} ({'/'.join(boards)}) {version}", flush=True)
         with zipfile.ZipFile(archives[name]) as archive:
-            entries = extract(archive, board, version, source / name)
-    print("提取 N56 原生硬件输入", flush=True)
+            entries = extract(archive, boards, version, source / name)
+    print("提取 N56/N61 原生硬件输入", flush=True)
     with zipfile.ZipFile(archives["n56"]) as archive:
-        entries = extract(archive, "n56ap", "16H88", source / "n56")
+        entries = extract(archive, ("n56ap", "n61ap"), "16H88", source / "n56")
         with tempfile.TemporaryDirectory(prefix="n56-fw-", dir=source.parent) as temporary:
             temporary = Path(temporary)
             image = temporary / "n56.dmg"
@@ -71,15 +76,17 @@ def prepare(source, archives, build):
                 firmware = root / "usr/share/firmware/wifi/C-4345__s-B1"
                 output = source / "n56/firmware/C-4345__s-B1"
                 output.mkdir(parents=True, exist_ok=True)
-                for name in ("barbera.trx", "barbera.clmb", "barbera.txcb"):
-                    shutil.copy2(firmware / name, output / name)
+                for f in firmware.iterdir():
+                    if f.is_file():
+                        shutil.copy2(f, output / f.name)
     return source
 
 
 OUTPUTS = ("j96/KernelCache", "j96/kernel.raw", "j96/StaticTrustCache",
            "n66/kernel.raw", "n66/DeviceTree.jsonc", "n56/kernel.raw",
-           "n56/DeviceTree.jsonc", "n56/firmware/C-4345__s-B1/barbera.trx")
+           "n56/DeviceTree.jsonc", "n56/firmware/C-4345__s-B1")
 
 
 def generate(n56, n66, j96, out, *, build):
     return prepare(Path(out), {"n56": Path(n56), "n66": Path(n66), "j96": Path(j96)}, build)
+
