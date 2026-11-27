@@ -19,8 +19,10 @@ import struct
 
 VERSION_PATH = 'System/Library/CoreServices/SystemVersion.plist'
 # From the supplied 19H422 rootfs-summary, also detect swapped/wrong-device inputs.
-SYSTEM_IMAGE_IDS = {'j96': '5D944DAC-18AE-4E6A-AD1E-68F2144AEE82',
-                    'n66': '648EB0A3-99BE-4178-824E-4FC156C7B2F6'}
+SYSTEM_IMAGE_IDS = {'j96': ('5D944DAC-18AE-4E6A-AD1E-68F2144AEE82',),
+                    'n66': ('648EB0A3-99BE-4178-824E-4FC156C7B2F6',
+                            'D1931DF2-7F01-4614-A201-FDBD0C285CF7')}
+
 SCOPES = ('Applications', 'System/Library')
 STAGED_SCOPES = ('private/var/staged_system_apps', 'System/Library/AppPlaceholders')
 BUNDLE_SUFFIXES = ('.framework', '.app', '.bundle', '.appex', '.axbundle', '.axuiservice',
@@ -157,7 +159,8 @@ def validate_versions(n66, j96, n56=None):
         if actual != expected:
             raise MaterialError(f'{label}: expected {expected}, found {actual}')
         image_id = info.get('SystemImageID')
-        if image_id and label in SYSTEM_IMAGE_IDS and image_id != SYSTEM_IMAGE_IDS[label]:
+        image_id = info.get('SystemImageID')
+        if image_id and label in SYSTEM_IMAGE_IDS and image_id not in SYSTEM_IMAGE_IDS[label]:
             raise MaterialError(f'{label}: unexpected SystemImageID (swapped/wrong rootfs): {image_id}')
         result[label] = {'root': str(root.absolute()), 'system_image_id': image_id, 'version': actual[0],
                          'build': actual[1], 'system_version_sha256': digest(path),
