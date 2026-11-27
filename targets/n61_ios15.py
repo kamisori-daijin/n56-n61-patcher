@@ -40,8 +40,8 @@ TARGET = {
     "source_profiles": {
         "n56": {"build": "16H88", "rootfs_entry": "038-87263-058.dmg",
                 "ipsw": "iPhone_4.7_12.5.8_16H88_Restore.ipsw"},
-        "n66": {"build": "19H422", "rootfs_entry": "098-68805-067.dmg",
-                "ipsw": "iPhone_4.7_15.8.8_19H422_Restore.ipsw"},
+        "n66": {"build": "19H422", "rootfs_entry": "098-68819-067.dmg",
+                "ipsw": "iPhone_5.5_15.8.8_19H422_Restore.ipsw"},
         "j96": {"build": "19H422", "rootfs_entry": "098-68727-067.dmg",
                 "ipsw": "iPad_64bit_TouchID_15.8.8_19H422_Restore.ipsw"},
     },
