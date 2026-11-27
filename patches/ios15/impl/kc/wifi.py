@@ -28,11 +28,11 @@ HOST = "__PLK_DATA_CONST"
 STORAGE_SIZE = 0x98
 DERIVED = Path("ipsw/cache/derived/ios15-19H422")
 APPROVED = {
-    "C-4345__s-B1/barbera.trx": "3ba18c1fe074b77ed0d46b9cc43914633b9ca4fe90ae502c9e655d5c11a1c88a",
-    "C-4345__s-B1/barbera.clmb": "cad7fd6d3718f86c5d2394e3570af4b23f0b419bf9725cd0ff7cc825a27922bb",
-    "C-4345__s-B1/barbera.txcb": "d687809bfb46fd11ca56f000b17c74e189f703946a83d43fae52e0827505f342",
+    "C-4345__s-B1/tempranillo.trx": "3ba18c1fe074b77ed0d46b9cc43914633b9ca4fe90ae502c9e655d5c11a1c88a",
+    "C-4345__s-B1/tempranillo.clmb": "6dbc2bd9fa70517ed3da80e04b590e326523546af28cf83b001e0fad3e19caa8",
+    "C-4345__s-B1/tempranillo.txcb": "7a17d8fb97564207cf7abb416e0c2558ce477f46617e404d80cb90477a346bd8",
 }
-ORIGINAL_LENGTHS = dict(zip(APPROVED, (513155, 5653, 310)))
+ORIGINAL_LENGTHS = dict(zip(APPROVED, (513155, 5519, 310)))
 
 
 @dataclass(frozen=True)

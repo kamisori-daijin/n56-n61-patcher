@@ -70,7 +70,9 @@ def semantic(record):
 def native_files(firmware=None):
     firmware = DERIVED / 'wifi' if firmware is None else Path(firmware)
     result = {}
-    for name in OLD_HASHES:
+    prefix = "tempranillo" if (firmware / "C-4345__s-B1/tempranillo.trx").is_file() else "barbera"
+    for ext in (".trx", ".clmb", ".txcb"):
+        name = f"C-4345__s-B1/{prefix}{ext}"
         data = (firmware / name).read_bytes()
         result[name] = dict(bytes=len(data), sha256=sha(data))
     return result

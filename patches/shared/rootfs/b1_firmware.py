@@ -3,13 +3,13 @@ import os
 from core.overlay import SourceItem, SourceOverlay
 
 B1_FILES = (
-    "barbera.trx",
-    "barbera.clmb",
-    "barbera.txcb",
-    "P-barbera_M-CORO_V-m__m-3.7.txt",
-    "P-barbera_M-CORO_V-m__m-5.1.txt",
-    "P-barbera_M-CORO_V-t__m-3.7.txt",
-    "P-barbera_M-CORO_V-u__m-3.7.txt",
+    "tempranillo.trx",
+    "tempranillo.clmb",
+    "tempranillo.txcb",
+    "P-tempranillo_M-CORO_V-m__m-3.7.txt",
+    "P-tempranillo_M-CORO_V-m__m-5.1.txt",
+    "P-tempranillo_M-CORO_V-t__m-3.7.txt",
+    "P-tempranillo_M-CORO_V-u__m-3.7.txt",
 )
 
 
