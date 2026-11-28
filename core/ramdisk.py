@@ -547,8 +547,9 @@ class Ramdisk:
             finally:
                 try:
                     proc.stdin.close()
-                except BrokenPipeError:
+                except Exception:
                     pass
+                proc.stdin = None
             out, err = proc.communicate()
             if proc.returncode == 0:
                 if feed_error:
@@ -590,7 +591,7 @@ class Ramdisk:
         total += sum(st.st_size for _, st in big)
         sent, shown = 0, 0
         for batch in batches:
-            self._tar_batch(root, batch, dest, uid, gid, recursive=False, bulk=True)
+            self._tar_batch(root, batch, dest, uid, gid, recursive=False, bulk=False)
             sent += sum(os.lstat(os.path.join(root, rel)).st_size for rel in batch
                         if os.path.isfile(os.path.join(root, rel)) and not os.path.islink(os.path.join(root, rel)))
             if sent - shown >= 512 << 20:
@@ -636,6 +637,7 @@ class Ramdisk:
                                         stderr=subprocess.PIPE)
                 problem = feed(proc.stdin)
                 proc.stdin.close()
+                proc.stdin = None
                 _, err = proc.communicate()
                 if proc.returncode or problem:
                     log.die(f"流式写入失败: {root} → {dest}\n" + (problem or err.decode(errors="replace")))
