@@ -36,7 +36,7 @@ def build_firmware_root(ipsw, output):
     with zipfile.ZipFile(ipsw) as archive:
         manifest = plistlib.loads(archive.read("BuildManifest.plist"))
         member, = {i["Manifest"]["BasebandFirmware"]["Info"]["Path"]
-                   for i in manifest["BuildIdentities"] if i["Info"]["DeviceClass"].lower() == "n56ap"}
+                   for i in manifest["BuildIdentities"] if i["Info"]["DeviceClass"].lower() in ("n56ap", "n61ap")}
         raw = archive.read(member)
     with zipfile.ZipFile(BytesIO(raw)) as firmware:
         contents = {name: firmware.read(name) for name in FILES}
