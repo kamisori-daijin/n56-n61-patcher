@@ -591,7 +591,8 @@ class Ramdisk:
         total += sum(st.st_size for _, st in big)
         sent, shown = 0, 0
         for batch in batches:
-            self._tar_batch(root, batch, dest, uid, gid, recursive=False, bulk=False)
+            self._tar_batch(root, batch, dest, uid, gid, recursive=False, bulk=True)
+            self.sh("sync", check=False)
             sent += sum(os.lstat(os.path.join(root, rel)).st_size for rel in batch
                         if os.path.isfile(os.path.join(root, rel)) and not os.path.islink(os.path.join(root, rel)))
             if sent - shown >= 512 << 20:
