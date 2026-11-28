@@ -18,6 +18,38 @@ def resolve_tm_class(classes):
         return N56_CLASS
     cands = [c for c in classes if c.startswith('tm')]
     if len(cands) == 1:
+        return next(iter(cands))
+    raise ValueError(f'unable to uniquely resolve tm class: {cands}')
+
+
+def find_product_selector(native, tm_cls):
+    target_ref = native.class_reference(tm_cls)
+    md = disassembler()
+    text = native.section('__text')
+    code = native.data[text['file']:text['file'] + text['size']]
+    base = text['vm']
+    for off in range(16, len(code) - 16, 4):
+        if code[off + 8:off + 12] != bytes.fromhex('1f01096b'):
+            continue
+        ins = list(md.disasm(code[off:off + 16], base + off))
+        if len(ins) == 4:
+            i0, i1, i2, i3 = ins
+            if i0.mnemonic == 'mov' and i1.mnemonic == 'movk' and i3.mnemonic == 'b.eq':
+                br_addr = next(iter(i3.operands)).imm
+                br_off = native.offset(br_addr)
+                sel = next(md.disasm(native.data[br_off:br_off + 4], br_addr))
+                if sel.mnemonic == 'adr' and sel.op_str.startswith('x9,') and list(sel.operands).pop().imm == target_ref:
+                    pid = list(i0.operands).pop().imm | list(i1.operands).pop().imm
+                    return base + off, code[off:off + 12], pid
+    raise ValueError('unable to locate product_id selector in ThermalMonitor')
+
+
+
+def resolve_tm_class(classes):
+    if N56_CLASS in classes:
+        return N56_CLASS
+    cands = [c for c in classes if c.startswith('tm')]
+    if len(cands) == 1:
         return cands[0]
     raise ValueError(f'unable to uniquely resolve tm class: {cands}')
 METHODS = ('gasGaugeBatteryTemperature', 'updateAllThermalLoad:', 'suppressStandardBehaviors')
@@ -84,8 +116,7 @@ def discover(native, target):
     tm_cls = resolve_tm_class(nc)
     cls = nc[tm_cls]
     methods = native.methods(cls)
-    product_compare = bytes.fromhex('89f584528900a0721f01096b')
-    product_site = unique_code(native, product_compare, 'native N56 product ID')
+    product_site, product_compare, product_id = find_product_selector(native, tm_cls)
     branch = list(disassembler().disasm(native.data[native.offset(product_site + 12):native.offset(product_site + 12) + 4], product_site + 12))[0]
     if branch.mnemonic != 'b.eq':
         raise ValueError('native N56 product comparison differs')
@@ -129,7 +160,7 @@ def discover(native, target):
     return dict(class_name=resolve_tm_class(nc), methods=methods, native_input=source_input, target_input=target_input,
                 factory=factory, factory_create=create, writer=writer,
                 native_writer=native_writer, sleep=sleep, product_compare=product_compare,
-                native_product_site=product_site, product_id=0x427ac)
+                native_product_site=product_site, product_id=product_id)
 
 
 class NativeImporter:
