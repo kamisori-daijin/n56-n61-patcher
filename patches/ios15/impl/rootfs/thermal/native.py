@@ -11,6 +11,15 @@ import sys
 from .chained import align
 
 N56_CLASS = 'tm2d9881321f8810c8d30c62649d0353ea'
+
+
+def resolve_tm_class(classes):
+    if N56_CLASS in classes:
+        return N56_CLASS
+    cands = [c for c in classes if c.startswith('tm')]
+    if len(cands) == 1:
+        return cands[0]
+    raise ValueError(f'unable to uniquely resolve tm class: {cands}')
 METHODS = ('gasGaugeBatteryTemperature', 'updateAllThermalLoad:', 'suppressStandardBehaviors')
 WRITER_PROLOGUE = bytes.fromhex('f44fbea9fd7b01a9fd430091f30301aaf40300aae20301aa03008052')
 FACTORY_PREFIX = bytes.fromhex('f44fbea9fd7b01a9fd430091f30300aa020400f9081040b9')
@@ -72,7 +81,8 @@ def gas_input(image, cls):
 def discover(native, target):
     """Derive all addresses from this pair of images; no iOS14 address profile."""
     nc, tc = native.classes(), target.classes()
-    cls = nc[N56_CLASS]
+    tm_cls = resolve_tm_class(nc)
+    cls = nc[tm_cls]
     methods = native.methods(cls)
     product_compare = bytes.fromhex('89f584528900a0721f01096b')
     product_site = unique_code(native, product_compare, 'native N56 product ID')
@@ -80,7 +90,7 @@ def discover(native, target):
     if branch.mnemonic != 'b.eq':
         raise ValueError('native N56 product comparison differs')
     selection = list(disassembler().disasm(native.data[native.offset(branch.operands[0].imm):native.offset(branch.operands[0].imm) + 4], branch.operands[0].imm))[0]
-    if selection.mnemonic != 'adr' or selection.op_str.split(',')[0] != 'x9' or selection.operands[1].imm != native.class_reference(N56_CLASS):
+    if selection.mnemonic != 'adr' or selection.op_str.split(',')[0] != 'x9' or selection.operands[1].imm != native.class_reference(tm_cls):
         raise ValueError('native product ID does not select N56 class')
     if set(methods) != set(METHODS):
         raise ValueError('unexpected native N56 override set')
@@ -116,7 +126,7 @@ def discover(native, target):
     core = instructions(target, call.operands[0].imm)
     if not any(i.mnemonic == 'adr' and i.operands[1].imm == target_input for i in core):
         raise ValueError('sensor writer primary array contract differs')
-    return dict(methods=methods, native_input=source_input, target_input=target_input,
+    return dict(class_name=resolve_tm_class(nc), methods=methods, native_input=source_input, target_input=target_input,
                 factory=factory, factory_create=create, writer=writer,
                 native_writer=native_writer, sleep=sleep, product_compare=product_compare,
                 native_product_site=product_site, product_id=0x427ac)

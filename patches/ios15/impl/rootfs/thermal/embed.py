@@ -44,7 +44,7 @@ def make_class(image, metadata, methods):
     ro_common = image.pointer(common + 32) & ~7
     instance_size = image.u32(ro_common + 8)
     cls, meta, ro, meta_ro = (metadata.reserve(n) for n in (40, 40, 72, 72))
-    table, name = metadata.reserve(8 + len(METHODS) * 24), metadata.string(N56_CLASS)
+    table, name = metadata.reserve(8 + len(METHODS) * 24), metadata.string(model['class_name'])
     metadata.pointer(cls, meta)
     metadata.pointer(cls + 8, common)
     metadata.pointer(cls + 32, ro)
@@ -230,7 +230,7 @@ def embed(source, native_data):
     result = write_image(image, metadata, code, classlist, additions)
     at = image.offset(profile['factory'])
     struct.pack_into('<I', result, at, pc_field(0x14000000, profile['factory'], factory, 26, 2, 0))
-    report = dict(class_name=N56_CLASS, class_address=hex(cls), factory_hook=hex(profile['factory']),
+    report = dict(class_name=model['class_name'], class_address=hex(cls), factory_hook=hex(profile['factory']),
                   factory=hex(factory), factory_create=hex(profile['factory_create']),
                   sensor_writer=hex(profile['writer']), product_id=hex(profile['product_id']),
                   native_product_id_site=hex(profile['native_product_site']), primary_sensor_array=hex(profile['target_input']),

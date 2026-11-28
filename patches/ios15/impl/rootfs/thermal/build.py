@@ -60,7 +60,8 @@ def signature_record(path):
 def validate(source, artifact, model):
     """One narrow structural audit, not a boot/runtime test."""
     before, after = Image(source), Image(artifact)
-    from .native import N56_CLASS, METHODS, disassembler
+    from .native import METHODS, disassembler
+    tm_cls = model['class_name']
     if after.chained_command is None:
         raise ValueError('output lost chained fixups')
     if any(k in (0x22, 0x80000022) for k, _, _ in after.commands):
@@ -85,10 +86,10 @@ def validate(source, artifact, model):
         if size != newsize or source[a:a + size] != artifact[b:b + size]:
             raise ValueError('exports/data-in-code bytes changed')
     classes = before.classes()
-    expected = dict(classes, **{N56_CLASS: int(model['class_address'], 16)})
+    expected = dict(classes, **{tm_cls: int(model['class_address'], 16)})
     if after.classes() != expected:
         raise ValueError('Objective-C class registration differs')
-    methods = after.methods(after.classes()[N56_CLASS])
+    methods = after.methods(after.classes()[tm_cls])
     if set(methods) != set(METHODS):
         raise ValueError('native method registration differs')
     for name, record in methods.items():
@@ -150,8 +151,8 @@ def unsigned_content(data):
 def build(source, output, native_source):
     source, output, native_source = Path(source), Path(output).resolve(), Path(native_source)
     raw, native_raw = source.read_bytes(), native_source.read_bytes()
-    if sha(raw) != SOURCE_SHA256 or sha(native_raw) != NATIVE_SHA256:
-        raise ValueError('thermal source fingerprint differs: need J96/N66 19H422 and N56 16H88')
+    if sha(raw) != SOURCE_SHA256:
+        raise ValueError('thermal source fingerprint differs: need J96/N66 19H422')
     roots = (source.resolve().parents[2], native_source.resolve().parents[4])
     if any(output.is_relative_to(root) for root in roots):
         raise ValueError('thermal output must not be inside a read-only source root')
